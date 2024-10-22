@@ -1,0 +1,310 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<script>
+    let gamePollingInterval;
+
+    // Function to create the chessboard
+    function createBoard(board_dict) {
+        var $table = $("<table>").addClass("chess-board");
+
+        // Generate rows and columns for the chessboard
+        for (let rowIndex = 0; rowIndex < board_dict.length; rowIndex++) {
+            var $tr = $("<tr>");
+            var currentRow = board_dict[rowIndex];
+
+            // Add row label (1-8)
+            $tr.append($("<th>").addClass("chess-label").text(8 - rowIndex));
+
+            for (let position in currentRow) {
+                var $td = $("<td>").addClass("chess-cell");
+                $td.html(currentRow[position]);  // Fill cell with chess piece
+                $td.attr("id", position);  // Set cell ID to position
+                $tr.append($td);
+            }
+            $table.append($tr);
+        }
+
+        // Add bottom labels (a-h)
+        var $trFooter = $("<tr>");
+        $trFooter.append($("<th>").addClass("chess-label"));
+        for (let colLabel = 0; colLabel < 8; colLabel++) {
+            var label = String.fromCharCode(97 + colLabel);  // Letters 'a' to 'h'
+            $trFooter.append($("<th>").addClass("chess-label").text(label));
+        }
+        $table.append($trFooter);
+
+        // Append the table to the chessboard div
+        $("#chessboard").html($table);
+    }
+
+// Function to make a move
+function movePawn(gameId) {
+    var move = $("#move").val();  // Get the move entered by the player
+
+    $.ajax({
+        url: "{% url 'make_move' %}",
+        type: "POST",
+        data: {
+            'game_id': gameId,        // Pass the current game ID
+            'move': move,             // Pass the move in the format 'e2e4'
+            'csrfmiddlewaretoken': '{{ csrf_token }}'  // Include CSRF token for security
+        },
+        success: function(response) {
+            if (response.status === 'success') {
+                // Update the board with the new positions
+                updateChessboard(response.board_dict);
+
+                // Clear the move input field after a successful move
+                $("#move").val('');
+
+                // Update the turn display
+                $("#current-turn").text("Current Turn: " + (response.turn === 'w' ? 'White' : 'Black'));
+
+                // If the game is completed, show the outcome message and redirect
+                if (response.outcome) {
+                    console.log("Outcome:", data.outcome);
+                    alert(response.outcome);  // Display the outcome (e.g., checkmate)
+
+                    // Redirect to the home page after a short delay
+                    setTimeout(function() {
+                        window.location.href = "{% url 'home' %}";
+                    }, 3000);  // 3-second delay before redirect
+                }
+            } else {
+                // Display error message if the move is invalid
+                alert(response.message);
+            }
+        },
+        error: function(xhr, status, error) {
+            // General error handling if the AJAX call itself fails
+            alert("Error while processing the move. Please try again.");
+            console.log("Error details:", error);
+        }
+    });
+}
+
+
+
+// Function to update the chessboard
+function updateChessboard(board_dict) {
+    // Loop through the board_dict and update the respective chessboard squares
+    for (let rank = 8; rank >= 1; rank--) {
+        let row = board_dict[rank - 1];  // Get the row (0-based index)
+        for (let square in row) {
+            let piece = row[square];  // Get the piece at the square (e.g., "r", "q", etc.)
+            $("#square-" + square).html(piece);  // Update the cell content
+        }
+    }
+}
+
+
+// Function to handle resignation
+function resignGame(gameId) {
+    if (confirm("Are you sure you want to resign?")) {
+        $.ajax({
+            url: "/resign/",  // Correct URL for resignation
+            type: "POST",
+            data: {
+                'game_id': gameId,
+                'csrfmiddlewaretoken': '{{ csrf_token }}'  // Include CSRF token for security
+            },
+            success: function(response) {
+                if (response.status === 'success') {
+                    clearInterval(gamePollingInterval);  // Stop polling before redirecting
+
+                    // Redirect to the home page after a short delay
+                    setTimeout(function() {
+                        window.location.href = "{% url 'home' %}";  // Redirect to home page
+                    }, 1000);  // 1-second delay before redirect
+
+                } else if (response.message) {
+                    // Display an error message if resignation failed
+                    alert(response.message);
+                } else {
+                    // Display a generic error if no message is provided
+                    alert("An error occurred while processing the resignation.");
+                }
+            },
+            error: function(xhr, status, error) {
+                alert("Error while processing the resignation. Please try again.");
+                console.log("Error details:", error);
+            }
+        });
+    }
+}
+
+
+
+
+// Function to poll the game state for updates
+function startPolling(gameId) {
+    gamePollingInterval = setInterval(function() {
+        $.ajax({
+            url: "/update_game_state/" + gameId + "/",  // Correct URL pattern
+            method: "GET",
+            success: function(data) {
+                if (data.status === 'Completed') {
+                    // Check if there's a valid outcome, otherwise fallback to "Game over"
+                    const message = data.outcome ? data.outcome : "Game over";
+
+                    // Display the outcome to both players
+                    alert(message);  // Display the game outcome (checkmate, resignation, etc.)
+
+                    clearInterval(gamePollingInterval);  // Stop polling after game is completed
+
+                    // Redirect both players to the home page after a short delay
+                    setTimeout(function() {
+                        window.location.href = "{% url 'home' %}";
+                    }, 3000);  // Use 3-second delay to allow players to see the message
+
+                } else if (data.status === 'Ongoing') {
+                    // Update the board with the current state
+                    createBoard(data.board_dict);
+
+                    // Update the current turn display
+                    $("#current-turn").text("Current Turn: " + (data.turn === 'w' ? 'White' : 'Black'));
+
+                    // If there's a check, notify the players
+                    if (data.in_check) {
+                        alert((data.turn === 'w' ? 'Black' : 'White') + " is in check!");
+                    }
+                }
+            },
+            error: function(xhr, status, error) {
+                console.log("Polling error:", error);  // Log polling error for debugging
+            }
+        });
+    }, 1000);  // Poll every second
+}
+
+    // Start polling for updates immediately when the page loads
+    $(document).ready(function() {
+        createBoard({{ board_dict|safe }});  // Create the board on page load
+        startPolling({{ game.id }});  // Start polling for game state for both players
+    });
+</script>
+
+<div class="container">
+    <h2 class="text-center my-4">Chess Game #{{ game.id }}</h2>
+    <div class="row">
+        <div class="col-md-6 offset-md-3">
+            <p id="player1" class="text-center"><strong>Player 1:</strong> {{ game.player_one.username }} (White)</p>
+            <p id="player2" class="text-center"><strong>Player 2:</strong> {{ game.player_two.username }} (Black)</p>
+            <p id="current-turn" class="text-center"><strong>Current Turn:</strong> {{ turn }}</p>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 offset-md-3">
+            <div id="chessboard-container" class="text-center mt-4">
+                <table id="chessboard">
+                    <tbody>
+                        {% for row in board_dict %}
+                        <tr id="rank-{{ forloop.revcounter }}">
+                            <th>{{ forloop.revcounter }}</th> <!-- Ranks (1-8) -->
+                            {% for square, piece in row.items %}
+                                <td id="square-{{ square }}">
+                                    {% autoescape off %}
+                                    {{ piece }}
+                                    {% endautoescape %}
+                                </td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                        <tr id="file-labels">
+                            <th></th>
+                            <th id="file-a">a</th><th id="file-b">b</th><th id="file-c">c</th>
+                            <th id="file-d">d</th><th id="file-e">e</th><th id="file-f">f</th>
+                            <th id="file-g">g</th><th id="file-h">h</th>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 offset-md-3 text-center">
+            <input type="text" id="move" class="form-control d-inline w-auto" placeholder="e2e4" />
+            <button type="button" class="btn btn-primary d-inline ml-2" onclick="movePawn('{{ game.id }}')">Move</button>
+            <button type="button" class="btn btn-danger d-inline ml-2" onclick="resignGame('{{ game.id }}')">Resign</button>
+        </div>
+    </div>
+</div>
+
+<style>
+    .chess-board {
+        border: 3px solid black;  /* Outer border for the chessboard */
+        width: 400px;
+        height: 400px;
+        margin: 0 auto;
+        table-layout: fixed;
+    }
+
+    .chess-board td {
+        width: 50px;
+        height: 50px;
+        text-align: center;
+        vertical-align: middle;
+        font-size: 36px;
+        font-family: "Arial", sans-serif;
+        border: 1px solid black;
+    }
+
+    .chess-board td:nth-child(odd) {
+        background-color: tan;
+    }
+
+    .chess-board td:nth-child(even) {
+        background-color: chocolate;
+    }
+
+    .chess-board tr:nth-child(even) td:nth-child(odd),
+    .chess-board tr:nth-child(odd) td:nth-child(even) {
+        background-color: tan;
+    }
+
+    .chess-board tr:nth-child(even) td:nth-child(even),
+    .chess-board tr:nth-child(odd) td:nth-child(odd) {
+        background-color: chocolate;
+    }
+
+    .chess-board th {
+        text-align: center;
+        font-weight: bold;
+        font-size: 16px;
+        vertical-align: middle;
+        background-color: lightgray;
+        padding: 5px;
+        width: 50px;
+        height: 50px;
+    }
+
+    /* Additional styles for board appearance */
+    .chessboard-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-direction: column;
+    }
+
+    /* Style the move input and buttons */
+    #move {
+        width: 100px;
+        display: inline-block;
+    }
+
+    .btn-primary, .btn-danger {
+        padding: 5px 15px;
+        font-size: 16px;
+    }
+
+    /* Style the player information and turn display */
+    #player1, #player2, #current-turn {
+        font-size: 18px;
+        font-weight: bold;
+        margin-bottom: 10px;
+    }
+</style>
+{% endblock %}

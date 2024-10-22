@@ -1,0 +1,257 @@
+/* About Page Styling */
+.aboutcontainer {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 30px;
+    background-color: #f9f9f9;
+    border-radius: 8px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    text-align: center;
+  }
+  
+  .aboutcontainer h2 {
+    font-size: 2em;
+    margin-bottom: 20px;
+    color: #2c3e50;
+  }
+  
+  .aboutcontainer p {
+    font-size: 1.2em;
+    line-height: 1.6;
+    color: #34495e;
+    text-align: center;
+    margin-top: 20px;
+  }
+  
+  .profile-pic {
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    object-fit: cover;
+    margin: 20px 0;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  }
+  
+
+/* History Page Styles */
+.historycontainer {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 20px;
+    text-align: left;
+    background-color: #f9f9f9;
+    padding: 30px;
+    border-radius: 8px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+  }
+  
+  .historycontainer h2 {
+    font-size: 2em;
+    margin-bottom: 10px;
+    color: #2c3e50;
+    text-align: center;
+    border-bottom: 2px solid #34495e;
+    padding-bottom: 10px;
+    margin-bottom: 20px;
+  }
+  
+  .historycontainer p {
+    font-size: 1.2em;
+    line-height: 1.6;
+    margin-bottom: 20px;
+    color: #34495e;
+    text-align: justify;
+  }
+  
+  .historycontainer p:first-of-type {
+    margin-top: 20px;
+  }
+  
+  .historycontainer p:last-of-type {
+    margin-bottom: 0;
+  }
+
+  
+  /* Rules Page Styling */
+.rulescontainer {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 20px;
+    background-color: #f9f9f9;
+    border-radius: 8px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    text-align: left;
+  }
+  
+  .rulescontainer h2 {
+    font-size: 2em;
+    margin-bottom: 20px;
+    color: #2c3e50;
+    text-align: center;
+    border-bottom: 2px solid #34495e;
+    padding-bottom: 10px;
+  }
+  
+  .rulescontainer ul {
+    list-style-type: none;
+    padding: 0;
+  }
+  
+  .rulescontainer ul li {
+    margin-bottom: 10px;
+    font-size: 1.2em;
+    line-height: 1.6;
+    color: #34495e;
+  }
+  
+  .rulescontainer ul li strong {
+    color: #2c3e50;
+  }
+  
+  .rulescontainer ul li:before {
+    content: '• ';
+    color: #2c3e50;
+    font-size: 1.5em;
+    padding-right: 5px;
+  }
+  
+
+  /* Login Page Styling */
+.logincontainer {
+    max-width: 400px;
+    margin: 100px auto;
+    padding: 30px;
+    background-color: #f9f9f9;
+    border-radius: 8px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+.logincontainer h2 {
+    font-size: 2em;
+    margin-bottom: 20px;
+    color: #2c3e50;
+    text-align: center;
+}
+
+.logincontainer .form-group {
+    margin-bottom: 15px;
+}
+
+.logincontainer .form-group label {
+    font-weight: bold;
+    color: #2c3e50;
+}
+
+.logincontainer .form-group input {
+    width: 100%;
+    padding: 10px;
+    margin-top: 5px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-sizing: border-box;
+}
+
+.logincontainer .btn {
+    width: 100%;
+    padding: 10px;
+    background-color: #2c3e50;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.logincontainer .btn:hover {
+    background-color: #34495e;
+}
+
+.logincontainer .text-center p {
+    margin-top: 20px;
+}
+
+/* Chessboard container */
+.chessboard-container {
+  padding: 40px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: 20px;
+}
+
+/* Chessboard table */
+#chessboard {
+  margin: auto;
+  border: 1px solid black;
+  border-collapse: collapse;
+}
+
+/* Chessboard squares */
+#chessboard td {
+  background: tan;
+  width: 60px;
+  height: 60px;
+  text-align: center;
+  vertical-align: middle;
+  font-size: 50px;
+  border: 1px solid black;
+}
+
+/* Force Black Color for Black Pieces */
+#chessboard td .black-piece {
+  color: #000000 !important; /* Ensure black pieces are black */
+}
+
+/* Ensure White Pieces Stay White */
+#chessboard td .white-piece {
+  color: #ffffff; /* White pieces */
+}
+
+/* Alternating colors for squares */
+#chessboard tr:nth-child(odd) td:nth-child(odd),
+#chessboard tr:nth-child(even) td:nth-child(even) {
+  background-color: chocolate;
+}
+
+/* Row and column labels styling */
+#chessboard th {
+  background: tan;
+  text-align: center !important;
+  width: 30px;
+  height: 30px;
+  font-size: 14px;
+  font-weight: bold;
+  vertical-align: middle;
+  border: 1px solid black;
+}
+
+/* Specific squares with id starting with 'square-' */
+#chessboard td[id^="square-"] {
+  background-color: tan;
+}
+
+/* Label row (file labels) styling */
+#file-labels th {
+  background-color: tan;
+  font-weight: bold;
+  width: 30px;
+  height: 30px;
+}
+
+/* Additional styles for player info and turn */
+#player1, #player2, #current-turn {
+  font-size: 20px;
+  font-weight: bold;
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+/* Move input and buttons */
+#move {
+  width: 100px;
+  display: inline-block;
+}
+
+.btn-primary, .btn-danger {
+  padding: 10px 20px;
+  font-size: 16px;
+}

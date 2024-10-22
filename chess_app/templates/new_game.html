@@ -1,0 +1,233 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<link href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.6.0/dist/umd/popper.min.js"></script>
+<script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+
+<div class="container mt-4">
+    <!-- Display the outcome message if it exists -->
+    {% if outcome_message %}
+    <div class="alert alert-info" role="alert">
+        {{ outcome_message }}
+    </div>
+    {% endif %}
+
+    <div class="row">
+        <!-- Left Column: New Game Section -->
+        <div class="col-md-6">
+            <h3>Start a New Game</h3>
+            <p>Select a player to challenge:</p>
+            <form method="post" action="{% url 'send_challenge' %}">
+                {% csrf_token %}
+                <select name="opponent" id="opponent-select" class="form-control mb-2">
+                    <option value="" selected disabled>Select a player</option> <!-- Add blank option -->
+
+                    <!-- Initial loop through available users (if any) -->
+                    {% for user in available_users %}
+                        <option value="{{ user.id }}">{{ user.username }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-primary">Challenge</button>
+            </form>
+
+            <!-- Pending Game Requests -->
+            <h3 class="mt-5">Pending Game Requests</h3>
+            <table id="pending-requests-table" class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Challenger</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for request in pending_requests %}
+                    <tr>
+                        <td>{{ request.challenger.username }}</td>
+                        <td>
+                            <button onclick="acceptChallenge({{ request.id }})" class="btn btn-success btn-sm">Accept</button>
+                            <form method="post" action="{% url 'reject_challenge' request.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="2" class="text-center">No pending game requests.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Right Column: Game History -->
+        <div class="col-md-6">
+            <h3>Your Game History</h3>
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Opponent</th>
+                        <th>Moves</th>
+                        <th>Outcome</th>
+                        <th>Date Played</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for game in previous_games %}
+                    <tr>
+                        <td>{{ game.opponent }}</td> <!-- Show the opponent's username directly -->
+                        <td>{{ game.moves }}</td>
+                        <td>{{ game.outcome }}</td> <!-- Display the outcome directly -->
+                        <td>{{ game.date_played }}</td>
+                        <td style="width: 100px; height: 100px">
+                            <a href="{% url 'edit_game' game.id %}" class="btn btn-warning btn-sm">Edit</a>
+                            <button type="button" class="btn btn-danger btn-sm" data-toggle="modal" data-target="#deleteModal{{ game.id }}">
+                                Delete
+                            </button>
+                            
+                            <!-- Modal for delete confirmation -->
+                            <div class="modal fade" id="deleteModal{{ game.id }}" tabindex="-1" role="dialog" aria-labelledby="deleteModalLabel{{ game.id }}" aria-hidden="true">
+                                <div class="modal-dialog" role="document">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title" id="deleteModalLabel{{ game.id }}">Delete Game</h5>
+                                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                <span aria-hidden="true">&times;</span>
+                                            </button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <p>Are you sure you want to delete this game?</p>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <form method="post" action="{% url 'delete_game' game.id %}">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-danger">Delete</button>
+                                                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center">No games played yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Add this JavaScript for polling and handling challenge acceptance -->
+<script>
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    const csrftoken = getCookie('csrftoken');
+
+    $.ajaxSetup({
+        headers: { "X-CSRFToken": csrftoken }
+    });
+
+    // Function to dynamically fetch active players every 5 seconds
+    function fetchAvailablePlayers() {
+        $.ajax({
+            url: "{% url 'get_active_players' %}",  // Ensure this URL is properly mapped
+            type: "GET",
+            success: function(response) {
+                var players = response.available_players;
+                var playerSelect = $("#opponent-select");
+
+                // Clear existing options and add the default one
+                playerSelect.html('<option value="" selected disabled>Select a player</option>');
+
+                // Add the active players to the select dropdown
+                players.forEach(function(player) {
+                    playerSelect.append('<option value="' + player.id + '">' + player.username + '</option>');
+                });
+            },
+            error: function(xhr, status, error) {
+                console.log("Error fetching active players:", error);
+            }
+        });
+    }
+
+    setInterval(fetchAvailablePlayers, 3000);  // Poll every 3 seconds
+
+    // Function to handle challenge acceptance
+    function acceptChallenge(challengeId) {
+        $.ajax({
+            url: "/accept_challenge/" + challengeId + "/",
+            type: "POST",
+            data: {
+                'csrfmiddlewaretoken': '{{ csrf_token }}'
+            },
+            success: function(response) {
+                if (response.status === 'success') {
+                    // Redirect both players to the game board
+                    window.location.href = response.redirect_url;
+                } else {
+                    alert(response.message);  // Display error message if any
+                }
+            },
+            error: function(xhr, status, error) {
+                alert("Error while accepting the challenge. Please try again.");
+            }
+        });
+    }
+
+    // Polling to check if the game has started
+    setInterval(function() {
+        $.ajax({
+            url: '{% url "poll_game_requests" %}',
+            type: 'GET',
+            success: function(data) {
+                // Check if the game has started
+                if (data.redirect_url) {
+                    window.location.href = data.redirect_url;  // Redirect to the game board
+                } else {
+                    var requestsHtml = '';
+                    if (data.pending_requests.length > 0) {
+                        data.pending_requests.forEach(function(request) {
+                            requestsHtml += '<tr>' +
+                                '<td>' + request.challenger + '</td>' +
+                                '<td>' +
+                                '<button onclick="acceptChallenge(' + request.id + ')" class="btn btn-success btn-sm">Accept</button>' +
+                                '<form method="post" action="/reject_challenge/' + request.id + '/">' +
+                                '<input type="hidden" name="csrfmiddlewaretoken" value="' + csrftoken + '">' +
+                                '<button type="submit" class="btn btn-danger btn-sm">Reject</button>' +
+                                '</form>' +
+                                '</td>' +
+                                '</tr>';
+                        });
+                        $('#pending-requests-table tbody').html(requestsHtml);  // Update the table with new requests
+                    } else {
+                        $('#pending-requests-table tbody').html('<tr><td colspan="2" class="text-center">No pending game requests.</td></tr>');
+                    }
+                }
+            },
+            error: function(xhr, status, error) {
+                console.log("Polling error:", error);
+            }
+        });
+    }, 1000);  // Poll every 2 seconds
+</script>
+
+{% endblock %}
